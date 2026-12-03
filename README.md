@@ -23,6 +23,7 @@ Editable, into every environment that uses it:
 | `cbmcore.arena` | camera frame, the 5 x 11 target grid (`cell_bounds`, `cell_of`), long-axis zones, `PLACE_BOX`, `bin_edges`, `bin_index` |
 | `cbmcore.place` | `PlaceMaps`: occupancy, rate maps, Skaggs SI and circular-shuffle nulls on fixed bins; `ssi_stats`; `upsample_rate_map` for display |
 | `cbmcore.units` | `load_units()`: good/mua units of one region with spike times in ms |
+| `cbmcore.outputs` | `output_dir(experiment, name, about=...)`: makes `<experiment>/output/<name>/` and writes its `_about.txt` (script or notebook, project and git commit, date, command, description, run list); `read_note()`, `save_note()`, `output_root()`. `Session.output_dir(name)` (and its older name `out_dir`) gives the per-session folder under it |
 | `docs/events_csv.md` | what every column of events.csv means |
 
 ## Example
@@ -37,7 +38,7 @@ units, spike_ms = load_units(sess, 'hc')     # good + mua, spike times in ms
 
 pm = PlaceMaps(ev['timestamp_ms'], *(ev[c] for c in events.xy('nose')))
 search = (ev['epoch'] == epochs.SEARCH).to_numpy()
-rate = pm.grid(pm.rate_map(spike_ms[0], search))   # (n_x, n_y) Hz; .T to plot
+rate = pm.grid(pm.rate_map(spike_ms[0], search))   # (n_x, n_y) spikes/sec; .T to plot
 si = pm.si(spike_ms[0], search)
 ```
 
@@ -60,6 +61,11 @@ si = pm.si(spike_ms[0], search)
   Selects exactly the units the viewers and the `cluster_info.tsv` rule (sniff-raster, position-decoding)
   did, in all 420 session-regions checked. `best_channel` is phy's `ch` (peak-to-peak of the unwhitened
   template), not the viewers' whitened-template channel, which differed for 14% of units.
+- **Outputs** (`outputs.py`, `Session.output_dir`): every analysis writes under `<experiment>/output/<name>/`, so
+  the top level of an experiment folder holds only the recordings and their preprocessing, and every output folder
+  has an `_about.txt` saying what made it. `Session.out_dir` gave `<experiment>/<name>/` until Nov 25, 2026, when
+  the 27 folders there were moved under `output/`; it now gives the same path as `output_dir`, so older callers
+  find them.
 - **Not yet checked**: `arena.PX_PER_CM` (50.7, from the clickbait rig) for the cbm rig.
 
 ## What does not belong here

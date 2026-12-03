@@ -8,6 +8,10 @@ variable):
     events_temp/<mouse>/<session>/     events.csv not yet synced to ephys (no timestamp_ms); cbm-vision only
     preprocessed/<mouse>/<session>/    ephys extracts (sniff.npy, reward_state.npy, <region>_mua.bin, ...)
     <region>-ks/<mouse>/<session>/     Kilosort/phy output of one brain region (hc, ob)
+    output/<name>/                     analysis outputs, one folder per analysis, each with an _about.txt
+                                       saying what made it (cbmcore.outputs; rule since Nov 25, 2026)
+
+Outputs written before Nov 25, 2026 sat in <experiment>/<name>/ and were moved to output/<name>/ that day.
 
 cbm-multisensory does not follow this layout yet (its sessions sit directly under <mouse>/).
 """
@@ -19,6 +23,7 @@ from pathlib import Path
 DATA_ROOT = Path(os.environ.get('CBM_DATA_ROOT', 'E:/'))
 EXPERIMENTS = ('cbm-odor', 'cbm-vision', 'cbm-multisensory', 'cbm-null')
 REGIONS = ('hc', 'ob')  # hippocampal CA1, olfactory bulb
+OUTPUT = 'output'  # <experiment>/output/<name>/ holds every analysis output (cbmcore.outputs)
 
 # Searched in order; the first holding a session's events.csv wins. Every cbm-vision session in
 # events/ is also in events_temp/, so the synced copy is the one found.
@@ -109,8 +114,14 @@ class Session:
         return (self.ks_dir(region) / 'spike_times.npy').exists()
 
     def out_dir(self, name):
-        """<experiment>/<name>/<mouse>/<session>/, for a project's own outputs (e.g. name='decoding')."""
-        return self._subdir(name)
+        """The same as output_dir. Until Nov 25, 2026 it was <experiment>/<name>/<mouse>/<session>/; the folders
+        were moved under output/ then, so older callers find them in their new place."""
+        return self.output_dir(name)
+
+    def output_dir(self, name):
+        """<experiment>/output/<name>/<mouse>/<session>/ (not created). Make <name>/ and its note with
+        cbmcore.outputs.output_dir once per run."""
+        return self.exp_dir / OUTPUT / name / self.mouse / self.session
 
 
 def _sort_key(s):

@@ -120,7 +120,7 @@ class PlaceMaps:
         return np.bincount(b[b >= 0], minlength=self.n_bins)
 
     def rate_map(self, spike_ms, frames=None):
-        """Firing rate (Hz) in each bin; NaN in bins with less than min_occupancy_s."""
+        """Firing rate (spikes/sec) in each bin; NaN in bins with less than min_occupancy_s."""
         return self._rate(self.frame_bin[self.spike_frames(spike_ms, frames)], self.occupancy(frames))
 
     def si(self, spike_ms, frames=None):

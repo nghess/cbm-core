@@ -40,7 +40,7 @@ def test_session_paths(tmp_path):
     s = Session.from_key('cbm-odor', '9005/x3', root=tmp_path)
     assert s.mouse == '9005' and s.session_type == 'x' and s.session_number == 3
     assert s.ks_dir('hc') == tmp_path / 'cbm-odor' / 'hc-ks' / '9005' / 'x3'
-    assert s.out_dir('decoding') == tmp_path / 'cbm-odor' / 'decoding' / '9005' / 'x3'
+    assert s.out_dir('decoding') == tmp_path / 'cbm-odor' / 'output' / 'decoding' / '9005' / 'x3'
     assert Session('cbm-odor', 9005, 'x3').mouse == '9005'
     assert str(s) == 'cbm-odor 9005/x3'
 
