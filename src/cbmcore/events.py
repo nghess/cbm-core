@@ -2,7 +2,7 @@
 
 Two clocks, never to be mixed:
   bonsai_ts     Bonsai's own clock (ms). Always present; use it for behavior on its own.
-  timestamp_ms  the same frame on the ephys clock (ms), written by the alignment in clickbait-preprocess.
+  timestamp_ms  the same frame on the ephys clock (ms), written by the alignment in cbm-preprocess.
                 Use it whenever spikes or other ephys signals are involved. Missing (NaN) in sessions not
                 yet synced to ephys (cbm-vision's events_temp/).
 """

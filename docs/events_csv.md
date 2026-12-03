@@ -81,6 +81,6 @@ is NaN on any frame where that part wasn't tracked.
 - `vision_events.csv` is in the same folder for cbm-vision and cbm-multisensory
   sessions. It records, for each frame, whether the stimulus is on screen and
   whether it is in the mouse's field of view. It is produced by
-  `clickbait-preprocess/6a_sync_vision_stimuli.ipynb`.
+  `cbm-preprocess/6a_sync_vision_stimuli.ipynb`.
 - `cbmcore.events.load_events` loads the file (bool columns cleaned, sorted by clock);
   `cbmcore.epochs.label_epochs` labels each row's behavioral epoch.
