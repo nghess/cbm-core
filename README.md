@@ -24,6 +24,7 @@ Editable, into every environment that uses it:
 | `cbmcore.place` | `PlaceMaps`: occupancy, rate maps, Skaggs SI and circular-shuffle nulls on fixed bins; `ssi_stats`; `upsample_rate_map` for display |
 | `cbmcore.units` | `load_units()`: good/mua units of one region with spike times in ms |
 | `cbmcore.outputs` | `output_dir(experiment, name, about=...)`: makes `<experiment>/output/<name>/` and writes its `_about.txt` (script or notebook, project and git commit, date, command, description, run list); `read_note()`, `save_note()`, `output_root()`. `Session.output_dir(name)` (and its older name `out_dir`) gives the per-session folder under it |
+| `cbmcore.lfp` | the headstage's high-pass cutoffs from each session's Open Ephys `settings.xml` (`headstage_cutoffs`), and `correct_phase` / `corrected`, which remove their phase lead from the LFP on load (phase only) |
 | `docs/events_csv.md` | what every column of events.csv means |
 
 ## Example
@@ -66,6 +67,14 @@ si = pm.si(spike_ms[0], search)
   has an `_about.txt` saying what made it. `Session.out_dir` gave `<experiment>/<name>/` until Nov 25, 2026, when
   the 27 folders there were moved under `output/`; it now gives the same path as `output_dir`, so older callers
   find them.
+- **LFP phase** (`lfp.py`, decided Dec 7, 2026): the Intan headstage puts every amplifier channel through two
+  first-order high-passes (the analog fL, 2.17-2.50 Hz in cbm-odor, and the DSP offset filter, 0.146 Hz), which
+  advance the LFP by arctan(fc/f): 31-34 deg at 4 Hz, 16-18 deg at 8 Hz. Sniff (a board ADC input) and spike times
+  are not filtered, so LFP phase against them was off. Readers remove the lead on load, phase only: a full inverse
+  would amplify drift (x22 at 0.1 Hz). The correction fades out below 0.5 Hz. LFP-LFP relations are unchanged (every
+  channel has the same filters). Files on disk stay raw. Used by cbm-info, cbm-sniff (`theta_locking.py`,
+  `sniff_lfp.py`) and cbm-qc (`quality.py`, `sniff_reliability.py`). References in the module docstring and the
+  wiki (dec-2026-12-07-lfp-phase-correction).
 - **Not yet checked**: `arena.PX_PER_CM` (50.7, from the clickbait rig) for the cbm rig.
 
 ## What does not belong here
