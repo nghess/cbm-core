@@ -4,7 +4,18 @@ Labels: cluster_KSLabel.tsv (Kilosort's automatic good/mua; always there) overri
 by cluster_group.tsv when that file is headed 'group', i.e. once someone has curated in phy. So every
 cluster is labelled good, mua or noise without needing cluster_info.tsv, which phy only writes when a
 session is opened in it (three cbm-odor hc sessions never were). This is the cluster viewers' rule.
+
+Flagged units (decided Dec 7, 2026): load_units leaves out units flagged as not cells in
+<experiment>/<region>-stats/<mouse>/<session>/common_signal.csv (cbm-qc `qc/common_signal.py`: spikes that are a
+signal common to the region's wires, not a cell on one tetrode), unless drop_flagged=False. The table's `flag` column
+marks them; without the file or the column nothing is left out. A flag counts only while the cluster's spike count
+still matches the table's, since phy curation can change a cluster after it was flagged; a mismatch warns and keeps
+the unit. cbm-qc's 9_common_signal.ipynb is the report of who is flagged and why. The rule that sets the flag
+(decided Dec 8, 2026): the same waveform at a similar size on most of the region's wires, wire_r >= 0.95 and
+all_evenness >= 0.6 (cbm-qc `qc/common_signal.py` RULE). dropped_units gives the ids load_units leaves out, for
+tables made before the flags (filter them by these ids).
 """
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -12,6 +23,7 @@ import pandas as pd
 
 FS_HZ = 30000.0  # Kilosort sample rate of spike_times.npy
 INCLUDE_LABELS = ('good', 'mua')
+FLAG_FILE = 'common_signal.csv'  # in <experiment>/<region>-stats/<mouse>/<session>/
 
 
 def _labels(path):
@@ -62,14 +74,49 @@ def _best_channels(ks_dir, ids):
     return out
 
 
-def load_units(source, region=None, include=INCLUDE_LABELS, min_spikes=0):
+def flag_file(ks_dir):
+    """<experiment>/<region>-stats/<mouse>/<session>/common_signal.csv for a <experiment>/<region>-ks/<mouse>/<session>
+    folder, or None for a folder not laid out that way."""
+    ks_dir = Path(ks_dir)
+    if len(ks_dir.parts) < 4 or not ks_dir.parts[-3].endswith('-ks'):
+        return None
+    region = ks_dir.parts[-3].removesuffix('-ks')
+    return ks_dir.parents[2] / f'{region}-stats' / ks_dir.parts[-2] / ks_dir.parts[-1] / FLAG_FILE
+
+
+def flagged_units(ks_dir):
+    """{cluster_id: n_spikes} of the units flagged in the session's common_signal.csv ({} without one or its flag)."""
+    f = flag_file(ks_dir)
+    if f is None or not f.exists():
+        return {}
+    t = pd.read_csv(f)
+    if 'flag' not in t.columns:
+        return {}
+    t = t[t['flag'].fillna(False).astype(bool)]
+    return dict(zip(t['unit_id'].astype(int), t['n_spikes'].astype(int)))
+
+
+def dropped_units(source, region=None):
+    """The cluster ids load_units leaves out as flagged (drop_flagged=True): flagged in common_signal.csv and with the
+    spike count the table recorded. A sorted list; [] without a table or flags."""
+    ks_dir = Path(source.ks_dir(region) if hasattr(source, 'ks_dir') else source)
+    flagged = flagged_units(ks_dir)
+    if not flagged:
+        return []
+    ids, counts = np.unique(np.load(ks_dir / 'spike_clusters.npy').ravel(), return_counts=True)
+    n_now = dict(zip(ids.astype(int), counts.astype(int)))
+    return sorted(c for c, n in flagged.items() if n_now.get(c) == n)
+
+
+def load_units(source, region=None, include=INCLUDE_LABELS, min_spikes=0, drop_flagged=True):
     """(units, spike_ms) of one region: a DataFrame with a row per unit (cluster_id, region, label,
     curated, best_channel, n_spikes) and a list of each unit's spike times (ms, ephys clock), in the same
     order.
 
     source: a paths.Session (with `region`) or a Kilosort/phy folder. Units are the clusters with spikes
     whose label is in `include` (clusters missing from both label files have label '' and are left out
-    unless '' is included) and with at least min_spikes spikes over the whole session.
+    unless '' is included) and with at least min_spikes spikes over the whole session. drop_flagged: leave out
+    the units flagged in common_signal.csv (module docstring).
     """
     ks_dir = Path(source.ks_dir(region) if hasattr(source, 'ks_dir') else source)
     spike_times = np.load(ks_dir / 'spike_times.npy').ravel()
@@ -80,7 +127,16 @@ def load_units(source, region=None, include=INCLUDE_LABELS, min_spikes=0):
     ids, starts, counts = np.unique(spike_clusters[order], return_index=True, return_counts=True)
     units = pd.DataFrame(dict(cluster_id=ids.astype(int), start=starts, n_spikes=counts))
     units['label'] = [labels.get(int(c), '') for c in units['cluster_id']]
-    units = units[units['label'].isin(include) & (units['n_spikes'] >= min_spikes)].reset_index(drop=True)
+    keep = units['label'].isin(include) & (units['n_spikes'] >= min_spikes)
+    if drop_flagged:
+        flagged = flagged_units(ks_dir)
+        n_now = dict(zip(units['cluster_id'], units['n_spikes']))
+        stale = [c for c, n in flagged.items() if c in n_now and n_now[c] != n]
+        if stale:
+            warnings.warn(f'{ks_dir}: flagged clusters {stale} have changed in phy since {FLAG_FILE} was written, so '
+                          f'they are kept; rerun cbm-qc qc/common_signal.py --overwrite for this session', stacklevel=2)
+        keep &= ~units['cluster_id'].isin([c for c, n in flagged.items() if n_now.get(c) == n])
+    units = units[keep].reset_index(drop=True)
 
     spike_ms = [spike_times[order[a:a + n]] * (1000.0 / FS_HZ) for a, n in zip(units['start'], units['n_spikes'])]
     units['region'] = region if region is not None else ks_dir.parts[-3].removesuffix('-ks')
