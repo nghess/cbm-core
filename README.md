@@ -60,7 +60,7 @@ si = pm.si(spike_ms[0], search)
 - **Occupancy** weights each frame by the interval to the next one (`events.frame_durations_s`), not by one
   interval for the whole session.
 - **Units** (`units.py`): Kilosort's label overridden by phy curation; `cluster_info.tsv` not required.
-  Selects exactly the units the viewers and the `cluster_info.tsv` rule (sniff-raster, position-decoding)
+  Selects exactly the units the viewers and the `cluster_info.tsv` rule (cbm-sniff, clusterless-decoding)
   did, in all 420 session-regions checked. `best_channel` is phy's `ch` (peak-to-peak of the unwhitened
   template), not the viewers' whitened-template channel, which differed for 14% of units.
 - **Outputs** (`outputs.py`, `Session.output_dir`): every analysis writes under `<experiment>/output/<name>/`, so
