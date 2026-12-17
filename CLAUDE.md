@@ -1,8 +1,8 @@
 # cbm-core
 
-Shared library for the cbm analysis projects. Imported by cbm-classify, cbm-decode, cbm-dimreduction, cbm-emd,
-cbm-event-locking, cbm-hmm, cbm-info, cbm-qc, cbm-remapping, cbm-sniff, cbm-sr and cbm-ssi (Nov 2026). The viewers and
-cbm-task-behavior don't import it; they keep their own copies of the definitions. cluster-states-viewer's
+Shared library for the cbm analysis projects. Imported by cbm-classify, cbm-decode, cbm-dimreduction, cbm-direction, cbm-egocentric, cbm-emd,
+cbm-event-locking, cbm-hmm, cbm-info, cbm-qc, cbm-remapping, cbm-sniff, cbm-sr, cbm-ssi and cbm-task-behavior (notebooks
+13-15; Dec 2026). The viewers don't import it; they keep their own copies of the definitions. cluster-states-viewer's
 `place_field.compute_epochs` is a copy of `epochs.label_epochs`, so change the two together.
 @README.md
 

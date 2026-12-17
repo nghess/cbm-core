@@ -17,12 +17,13 @@ Editable, into every environment that uses it:
 
 | Module | Contents |
 |---|---|
-| `cbmcore.paths` | `DATA_ROOT` (E:/, or the `CBM_DATA_ROOT` environment variable), experiments and regions; `Session(experiment, mouse, session)` with the path of every file; `list_sessions()` |
+| `cbmcore.paths` | `DATA_ROOT` (E:/, or the `CBM_DATA_ROOT` environment variable), experiments and regions; `Session(experiment, mouse, session)` with the path of every file (`stats_dir`, `is_bad`); `list_sessions(drop_bad=...)`; `BAD_SESSIONS`, `is_bad()` |
 | `cbmcore.events` | `load_events()`: events.csv sorted by the ephys or Bonsai clock, bool columns cleaned; column names; `frame_durations_s()` |
 | `cbmcore.epochs` | `label_epochs()`: search / retrieval / consumption (and unsplit) for every frame |
 | `cbmcore.arena` | camera frame, the 5 x 11 target grid (`cell_bounds`, `cell_of`), long-axis zones, `PLACE_BOX`, `bin_edges`, `bin_index` |
 | `cbmcore.place` | `PlaceMaps`: occupancy, rate maps, Skaggs SI and circular-shuffle nulls on fixed bins; `ssi_stats`; `upsample_rate_map` for display |
-| `cbmcore.units` | `load_units()`: good/mua units of one region with spike times in ms |
+| `cbmcore.units` | `load_units()`: good/mua units of one region with spike times in ms, less the units flagged as a common signal; `dropped_units()` (one session) and `dropped_all()` (every session) for filtering tables written without it |
+| `cbmcore.stats` | the per-unit tables in `<experiment>/<region>-stats/<mouse>/<session>/<name>.csv` (`ssi`, `ssi_retrieval`, `common_signal`, `sniff_locking`): `read(sess, region, name)`, `load_all(experiment, name)`, `path()` |
 | `cbmcore.outputs` | `output_dir(experiment, name, about=...)`: makes `<experiment>/output/<name>/` and writes its `_about.txt` (script or notebook, project and git commit, date, command, description, run list); `read_note()`, `save_note()`, `output_root()`. `Session.output_dir(name)` (and its older name `out_dir`) gives the per-session folder under it |
 | `cbmcore.lfp` | the headstage's high-pass cutoffs from each session's Open Ephys `settings.xml` (`headstage_cutoffs`), and `correct_phase` / `corrected`, which remove their phase lead from the LFP on load (phase only) |
 | `docs/events_csv.md` | what every column of events.csv means |
@@ -75,6 +76,13 @@ si = pm.si(spike_ms[0], search)
   channel has the same filters). Files on disk stay raw. Used by cbm-info, cbm-sniff (`theta_locking.py`,
   `sniff_lfp.py`) and cbm-qc (`quality.py`, `sniff_reliability.py`). References in the module docstring and the
   wiki (dec-2026-12-07-lfp-phase-correction).
+- **Bad sessions** (`paths.BAD_SESSIONS`, Dec 16, 2026): the sessions every ephys analysis leaves out (d:/code/CLAUDE.md,
+  "Bad sessions": cbm-odor 9004-x3 and 9003-x12, cbm-vision 9009-v4, v5 and v9), with why. Fourteen projects kept their
+  own copy of this list until then; they import it now. Behavior-only analyses keep these sessions, so `list_sessions`
+  leaves them in unless `drop_bad=True`.
+- **Per-unit tables** (`stats.py`, Dec 16, 2026): every project reads `<region>-stats/` through `stats.read` and
+  `stats.load_all` (one reader; each project had its own until then). `load_all` adds experiment, mouse (a string),
+  session and region columns and leaves out bad sessions.
 - **Not yet checked**: `arena.PX_PER_CM` (50.7, from the clickbait rig) for the cbm rig.
 
 ## What does not belong here

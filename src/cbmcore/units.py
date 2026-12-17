@@ -108,6 +108,22 @@ def dropped_units(source, region=None):
     return sorted(c for c, n in flagged.items() if n_now.get(c) == n)
 
 
+def dropped_all(experiment, regions=('hc', 'ob'), root=None):
+    """Every session's dropped units (dropped_units) as one table: experiment, mouse, session, region, unit_id. For
+    filtering pooled tables written without load_units (Dec 16, 2026); reads spike_clusters.npy only for sessions with
+    a flag."""
+    from . import paths, stats
+    t = stats.load_all(experiment, FLAG_FILE, regions=regions, columns=['flag'], drop_bad=False, root=root)
+    if t.empty or 'flag' not in t.columns:
+        return pd.DataFrame(columns=['experiment', 'mouse', 'session', 'region', 'unit_id'])
+    t = t[t['flag'].fillna(False).astype(bool)]
+    rows = []
+    for (mouse, session, region), _ in t.groupby(['mouse', 'session', 'region']):
+        for c in dropped_units(paths.Session(experiment, mouse, session, root), region):
+            rows.append((experiment, mouse, session, region, c))
+    return pd.DataFrame(rows, columns=['experiment', 'mouse', 'session', 'region', 'unit_id'])
+
+
 def load_units(source, region=None, include=INCLUDE_LABELS, min_spikes=0, drop_flagged=True):
     """(units, spike_ms) of one region: a DataFrame with a row per unit (cluster_id, region, label,
     curated, best_channel, n_spikes) and a list of each unit's spike times (ms, ephys clock), in the same
