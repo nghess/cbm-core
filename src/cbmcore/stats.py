@@ -11,6 +11,7 @@ Every project reads them through `read` (one session) or `load_all` (every sessi
 """
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from . import paths
@@ -62,3 +63,24 @@ def load_all(experiment, name, regions=REGIONS, columns=None, drop_bad=True, roo
     d = pd.concat(frames, ignore_index=True)
     first = ['experiment', 'mouse', 'session', 'region']
     return d[first + [c for c in d.columns if c not in first]]
+
+
+SSI_SCORES = {'n_spikes_map': 'n_used', 'rate': 'rate_hz', 'si': 'si', 'stability': 'stability', 'ssi': 'ssi'}
+
+
+def unit_scores(sess, region, units, ports=False, name='ssi.csv', columns=SSI_SCORES):
+    """units (load_units's table) with their scores from cbm-ssi's <region>-stats/.../ssi.csv: n_used, rate_hz, si,
+    stability and ssi on the map frames without the water ports (the _noports columns), or with them (ports=True). The
+    table must be there and from this spike sorting (the same unit ids and spike counts), else this raises: rerun
+    cbm-ssi's ssi.py --overwrite. One reader for unit selection since Dec 16, 2026 (cbm-direction's data.unit_stats)."""
+    f = path(sess, region, name)
+    t = read(sess, region, name)
+    if t is None:
+        raise FileNotFoundError(f'{f}: run d:/code/cbm-ssi/ssi.py --experiment {sess.experiment}')
+    t = t.set_index('unit_id')
+    ids = units['cluster_id'].to_numpy()
+    if not np.isin(ids, t.index).all() or (t.loc[ids, 'n_spikes'].to_numpy() != units['n_spikes'].to_numpy()).any():
+        raise ValueError(f'{f} is not from this spike sorting: rerun d:/code/cbm-ssi/ssi.py with --overwrite')
+    suffix = '' if ports else '_noports'
+    t = t.loc[ids, [c + suffix for c in columns]].set_axis(list(columns.values()), axis=1)
+    return pd.concat([units.reset_index(drop=True), t.reset_index(drop=True)], axis=1)

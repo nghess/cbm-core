@@ -88,3 +88,15 @@ def bin_index(x, y, x_edges, y_edges):
     iy[y == y_edges[-1]] = ny - 1
     ok = (ix >= 0) & (ix < nx) & (iy >= 0) & (iy < ny)
     return np.where(ok, ix * ny + iy, -1)
+
+
+# The water ports: the median nose position (px) at poke onsets over the 84 cbm-odor x sessions (cbm-direction, Nov 27,
+# 2026), on the side walls of the neutral middle row. 99% of the 62,675 onsets fall in the two place-map bins holding them.
+# One copy since Dec 16, 2026 (cbm-direction, cbm-ssi, cbm-qc and cbm-task-behavior each had one).
+PORTS_PX = {'left': (24, 968), 'right': (852, 988)}
+
+
+def port_bins(x_edges, y_edges):
+    """The flat bins (bin_index) holding the water ports."""
+    x, y = (np.array(v, float) for v in zip(*PORTS_PX.values()))
+    return np.unique(bin_index(x, y, x_edges, y_edges))

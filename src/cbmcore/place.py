@@ -24,6 +24,14 @@ def nearest_frame(t, frame_ms):
     return np.where(left < right, idx - 1, idx)
 
 
+def frame_edges(frame_ms):
+    """Edges (n_frames + 1) of each frame's window of nearest-frame assignment: midway to its neighbours, and as far
+    again past the first and last frames."""
+    t = np.asarray(frame_ms, float)
+    mid = (t[:-1] + t[1:]) / 2
+    return np.r_[t[0] - (mid[0] - t[0]), mid, t[-1] + (t[-1] - mid[-1])]
+
+
 def skaggs_si(rate, p_i):
     """Skaggs spatial information (bits/spike; Skaggs et al. 1993) of a flat rate map (NaN = left out),
     given each bin's occupancy probability:  SI = sum_i p_i (r_i / r) log2(r_i / r)."""

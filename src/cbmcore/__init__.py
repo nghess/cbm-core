@@ -1,5 +1,5 @@
 """Shared definitions for the cbm experiments. See README.md."""
-from . import arena, epochs, events, outputs, paths, place, stats, units
+from . import arena, epochs, events, motion, outputs, paths, place, sniff, stats, units
 from .epochs import label_epochs
 from .events import load_events
 from .paths import BAD_SESSIONS, Session, is_bad, list_sessions

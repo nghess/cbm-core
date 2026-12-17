@@ -19,11 +19,13 @@ Editable, into every environment that uses it:
 |---|---|
 | `cbmcore.paths` | `DATA_ROOT` (E:/, or the `CBM_DATA_ROOT` environment variable), experiments and regions; `Session(experiment, mouse, session)` with the path of every file (`stats_dir`, `is_bad`); `list_sessions(drop_bad=...)`; `BAD_SESSIONS`, `is_bad()` |
 | `cbmcore.events` | `load_events()`: events.csv sorted by the ephys or Bonsai clock, bool columns cleaned; column names; `frame_durations_s()` |
-| `cbmcore.epochs` | `label_epochs()`: search / retrieval / consumption (and unsplit) for every frame |
-| `cbmcore.arena` | camera frame, the 5 x 11 target grid (`cell_bounds`, `cell_of`), long-axis zones, `PLACE_BOX`, `bin_edges`, `bin_index` |
-| `cbmcore.place` | `PlaceMaps`: occupancy, rate maps, Skaggs SI and circular-shuffle nulls on fixed bins; `ssi_stats`; `upsample_rate_map` for display |
+| `cbmcore.epochs` | `label_epochs()`: search / retrieval / consumption (and unsplit) for every frame; `active_search()`: search with a target set and the ITI off (for flip-state comparisons) |
+| `cbmcore.arena` | camera frame, the 5 x 11 target grid (`cell_bounds`, `cell_of`), long-axis zones, `PLACE_BOX`, `bin_edges`, `bin_index`; the water ports `PORTS_PX` and `port_bins` |
+| `cbmcore.motion` | the body centroid's `velocity` and `speed` (cm/s, smoothed over `SMOOTH_FRAMES` within runs without a gap over `MAX_GAP_MS`), `MIN_SPEED` (2 cm/s) and `moving` |
+| `cbmcore.sniff` | cbm-sniff's inhalations on the video frames: `sniff_file`, `has_sniff`, `load_inhalations`, `rate_per_frame` (sniffs/sec), `inhalations_per_frame` |
+| `cbmcore.place` | `PlaceMaps`: occupancy, rate maps, Skaggs SI and circular-shuffle nulls on fixed bins; `ssi_stats`; `nearest_frame`, `frame_edges`; `upsample_rate_map` for display |
 | `cbmcore.units` | `load_units()`: good/mua units of one region with spike times in ms, less the units flagged as a common signal; `dropped_units()` (one session) and `dropped_all()` (every session) for filtering tables written without it |
-| `cbmcore.stats` | the per-unit tables in `<experiment>/<region>-stats/<mouse>/<session>/<name>.csv` (`ssi`, `ssi_retrieval`, `common_signal`, `sniff_locking`): `read(sess, region, name)`, `load_all(experiment, name)`, `path()` |
+| `cbmcore.stats` | the per-unit tables in `<experiment>/<region>-stats/<mouse>/<session>/<name>.csv` (`ssi`, `ssi_retrieval`, `common_signal`, `sniff_locking`): `read(sess, region, name)`, `load_all(experiment, name)`, `path()`; `unit_scores(sess, region, units, ports=False)`: a load_units table with its SI, SSI and stability from `ssi.csv`, checked against the sorting (unit selection) |
 | `cbmcore.outputs` | `output_dir(experiment, name, about=...)`: makes `<experiment>/output/<name>/` and writes its `_about.txt` (script or notebook, project and git commit, date, command, description, run list); `read_note()`, `save_note()`, `output_root()`. `Session.output_dir(name)` (and its older name `out_dir`) gives the per-session folder under it |
 | `cbmcore.lfp` | the headstage's high-pass cutoffs from each session's Open Ephys `settings.xml` (`headstage_cutoffs`), and `correct_phase` / `corrected`, which remove their phase lead from the LFP on load (phase only) |
 | `docs/events_csv.md` | what every column of events.csv means |
@@ -83,6 +85,10 @@ si = pm.si(spike_ms[0], search)
 - **Per-unit tables** (`stats.py`, Dec 16, 2026): every project reads `<region>-stats/` through `stats.read` and
   `stats.load_all` (one reader; each project had its own until then). `load_all` adds experiment, mouse (a string),
   session and region columns and leaves out bad sessions.
+- **Moving, active search, ports, sniff rate per frame, unit scores** (`motion`, `epochs.active_search`, `arena.PORTS_PX`,
+  `sniff`, `stats.unit_scores`; Dec 16, 2026): cbm-sr, cbm-direction and cbm-ssi each kept copies of these (identical code);
+  they import them now, and their tables did not change. cbm-emd, cbm-remapping (`active_search`), cbm-task-behavior,
+  cbm-qc's `tracked_point.py` and cbm-egocentric (ports, velocity, sniff rate) still have their own copies.
 - **Not yet checked**: `arena.PX_PER_CM` (50.7, from the clickbait rig) for the cbm rig.
 
 ## What does not belong here

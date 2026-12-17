@@ -34,6 +34,13 @@ COLUMNS = ('bonsai_ts', 'target_cell', 'iti', 'poke_left', 'poke_right')
 CONSUMPTION_GAP_S = 0.5  # licking re-pokes every ~100-300 ms; a longer gap means the mouse left the port
 
 
+def active_search(events):
+    """Bool per row of an events table with an 'epoch' column (label_epochs): the active search, the search epoch with
+    a target set and the ITI off. flip_state comparisons use it, since ITI frames carry the previous trial's flip state
+    (d:/code/CLAUDE.md, Nov 23, 2026). One copy since Dec 16, 2026 (cbm-emd's, which cbm-sr and cbm-direction copied)."""
+    return ((events['epoch'] == SEARCH) & events['target_cell'].notna() & ~as_bool(events['iti'])).to_numpy()
+
+
 def _onsets(flag):
     """Indices where a boolean array turns True."""
     return np.flatnonzero(flag[1:] & ~flag[:-1]) + 1
