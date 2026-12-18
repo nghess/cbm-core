@@ -100,3 +100,28 @@ def port_bins(x_edges, y_edges):
     """The flat bins (bin_index) holding the water ports."""
     x, y = (np.array(v, float) for v in zip(*PORTS_PX.values()))
     return np.unique(bin_index(x, y, x_edges, y_edges))
+
+
+def port_centers(bin_px=DEFAULT_BIN_PX):
+    """{'left': (x, y), 'right': (x, y)} px: the water ports as the centers of the leftmost and rightmost place-map bins of
+    the middle row (bin_edges(bin_px)), the user's definition for distances to a port (cbm-direction's ports GLM). PORTS_PX
+    (the median nose at pokes) lies in these bins. One copy since Dec 17, 2026: cbm-direction, cbm-egocentric and
+    cbm-task-behavior each had it."""
+    xe, ye = bin_edges(bin_px)
+    xc, yc = (xe[:-1] + xe[1:]) / 2, (ye[:-1] + ye[1:]) / 2
+    y = float(yc[len(yc) // 2])
+    return {'left': (float(xc[0]), y), 'right': (float(xc[-1]), y)}
+
+
+def port_approach(x, y, vx, vy, bin_px=DEFAULT_BIN_PX):
+    """{'left': (dist_cm, v_toward), 'right': ...}: per frame, the distance (cm) from the point (x, y, px) to the port's
+    center (port_centers), and the component of the velocity (vx, vy, in any unit) along the line from the point toward
+    the port (NaN on the center). v_toward > 0 is approaching: cbm-direction's ports GLM and cbm-task-behavior's port
+    approach (one copy since Dec 17, 2026), with the body centroid's velocity at the nose."""
+    x, y, vx, vy = (np.asarray(v, float) for v in (x, y, vx, vy))
+    out = {}
+    for side, (px, py) in port_centers(bin_px).items():
+        dx, dy = px - x, py - y
+        d = np.hypot(dx, dy)
+        out[side] = d / PX_PER_CM, (vx * dx + vy * dy) / np.where(d > 0, d, np.nan)
+    return out

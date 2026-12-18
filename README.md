@@ -20,9 +20,10 @@ Editable, into every environment that uses it:
 | `cbmcore.paths` | `DATA_ROOT` (E:/, or the `CBM_DATA_ROOT` environment variable), experiments and regions; `Session(experiment, mouse, session)` with the path of every file (`stats_dir`, `is_bad`); `list_sessions(drop_bad=...)`; `BAD_SESSIONS`, `is_bad()` |
 | `cbmcore.events` | `load_events()`: events.csv sorted by the ephys or Bonsai clock, bool columns cleaned; column names; `frame_durations_s()` |
 | `cbmcore.epochs` | `label_epochs()`: search / retrieval / consumption (and unsplit) for every frame; `active_search()`: search with a target set and the ITI off (for flip-state comparisons) |
-| `cbmcore.arena` | camera frame, the 5 x 11 target grid (`cell_bounds`, `cell_of`), long-axis zones, `PLACE_BOX`, `bin_edges`, `bin_index`; the water ports `PORTS_PX` and `port_bins` |
+| `cbmcore.arena` | camera frame, the 5 x 11 target grid (`cell_bounds`, `cell_of`), long-axis zones, `PLACE_BOX`, `bin_edges`, `bin_index`; the water ports `PORTS_PX`, `port_bins` and `port_centers` (the middle row's end bins) |
 | `cbmcore.motion` | the body centroid's `velocity` and `speed` (cm/s, smoothed over `SMOOTH_FRAMES` within runs without a gap over `MAX_GAP_MS`), `MIN_SPEED` (2 cm/s) and `moving` |
 | `cbmcore.sniff` | cbm-sniff's inhalations on the video frames: `sniff_file`, `has_sniff`, `load_inhalations`, `rate_per_frame` (sniffs/sec), `inhalations_per_frame` |
+| `cbmcore.sniff_signal` | the raw thermistor signal at 1 kHz (`load_signal`, `behavior_span`) and its per-sniff quality (`candidates`, `sniff_table`: amplitude, noise, snr, shape, plausible), from cbm-qc |
 | `cbmcore.place` | `PlaceMaps`: occupancy, rate maps, Skaggs SI and circular-shuffle nulls on fixed bins; `ssi_stats`; `nearest_frame`, `frame_edges`; `upsample_rate_map` for display |
 | `cbmcore.units` | `load_units()`: good/mua units of one region with spike times in ms, less the units flagged as a common signal; `dropped_units()` (one session) and `dropped_all()` (every session) for filtering tables written without it |
 | `cbmcore.stats` | the per-unit tables in `<experiment>/<region>-stats/<mouse>/<session>/<name>.csv` (`ssi`, `ssi_retrieval`, `common_signal`, `sniff_locking`): `read(sess, region, name)`, `load_all(experiment, name)`, `path()`; `unit_scores(sess, region, units, ports=False)`: a load_units table with its SI, SSI and stability from `ssi.csv`, checked against the sorting (unit selection) |
@@ -87,13 +88,17 @@ si = pm.si(spike_ms[0], search)
   session and region columns and leaves out bad sessions.
 - **Moving, active search, ports, sniff rate per frame, unit scores** (`motion`, `epochs.active_search`, `arena.PORTS_PX`,
   `sniff`, `stats.unit_scores`; Dec 16, 2026): cbm-sr, cbm-direction and cbm-ssi each kept copies of these (identical code);
-  they import them now, and their tables did not change. cbm-emd, cbm-remapping (`active_search`), cbm-task-behavior,
-  cbm-qc's `tracked_point.py` and cbm-egocentric (ports, velocity, sniff rate) still have their own copies.
+  they import them now, and their tables did not change.
+- **The rest of the copies, and the sniff signal** (Dec 17, 2026): cbm-emd and cbm-remapping take `epochs.active_search`;
+  cbm-task-behavior and cbm-qc's `tracked_point.py` take `motion`, `PORTS_PX`, `port_bins` and `sniff`; the port centers
+  (`arena.port_centers`) replace cbm-direction's, cbm-egocentric's and cbm-task-behavior's copies. cbm-qc's sniff-signal
+  reader and per-sniff quality moved to `sniff_signal`, so cbm-sniff's sniff-LFP figure no longer imports cbm-qc. None of
+  their outputs changed. Not copies, so left alone: cbm-egocentric's velocity (whole-session smoothing over interpolated
+  gaps), cbm-hmm's HMM speed features and cbm-decode's Kalman state velocity.
 - **Not yet checked**: `arena.PX_PER_CM` (50.7, from the clickbait rig) for the cbm rig.
 
 ## What does not belong here
 
-Plotting, GUIs, decoders, sniff detection, MUA spike detection, and the Bonsai/ephys alignment (that stays
+Plotting, GUIs, decoders, sniff detection (`sniff_signal`'s candidates measure the signal, they are not the sniffs analyses use), MUA spike detection, and the Bonsai/ephys alignment (that stays
 in cbm-preprocess). Settings particular to one analysis (bin size, minimum spikes, number of shuffles,
 colormaps) stay in that project's config.
-# cbm-core
